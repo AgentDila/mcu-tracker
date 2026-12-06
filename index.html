@@ -1,0 +1,213 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>MCU Watch Tracker</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: sticky progress header, then era sections as checklist columns. Accent is a single red; everything else is blue-tinted neutral. */
+:root {
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --fg: #141b29;
+  --muted: #5c6678;
+  --line: #d9dee7;
+  --accent: #c4122f;
+  --accent-fg: #ffffff;
+  --done: #2f7d57;
+  --opt: #8a6a12;
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f141e; --surface: #171e2b; --fg: #e7ebf3; --muted: #97a1b5; --line: #2a3345;
+    --accent: #ff4a63; --accent-fg: #14070a; --done: #5cc590; --opt: #d9b24a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f141e; --surface: #171e2b; --fg: #e7ebf3; --muted: #97a1b5; --line: #2a3345;
+  --accent: #ff4a63; --accent-fg: #14070a; --done: #5cc590; --opt: #d9b24a; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.45;
+  padding-block: 0 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 760px; margin: 0 auto; }
+header {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  padding-block: 20px 14px; border-bottom: 1px solid var(--line);
+}
+h1 { font-family: var(--font-display); font-size: 1.75rem; line-height: 1.1; margin: 0 0 4px; letter-spacing: -0.01em; text-wrap: balance; }
+.sub { color: var(--muted); margin: 0 0 14px; font-size: 0.9rem; }
+.bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.25s ease; }
+.stats { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+.count { font-family: var(--font-display); font-weight: 600; font-variant-numeric: tabular-nums; }
+.count span { color: var(--muted); font-weight: 500; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+label.toggle { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--muted); cursor: pointer; }
+button {
+  font: inherit; font-size: 0.85rem; padding: 6px 12px; border-radius: 6px; cursor: pointer;
+  background: var(--surface); color: var(--fg); border: 1px solid var(--line);
+}
+button:hover { border-color: var(--muted); }
+button.danger { color: var(--accent); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.confirm { display: flex; gap: 8px; align-items: center; font-size: 0.85rem; }
+section { margin-top: 28px; }
+.sec-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+h2 { font-family: var(--font-display); font-size: 1.05rem; margin: 0; letter-spacing: 0.01em; }
+.era { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.sec-count { font-size: 0.82rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+ul { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+li { border-top: 1px solid var(--line); }
+li:first-child { border-top: 0; }
+li label { display: flex; align-items: center; gap: 12px; padding: 11px 14px; cursor: pointer; min-width: 0; }
+li input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; margin: 0; cursor: pointer; }
+.t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tag { font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; flex: none; }
+.tag.opt { color: var(--opt); border-color: var(--opt); }
+li.done .t { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--done); }
+li[hidden] { display: none !important; }
+.note { color: var(--muted); font-size: 0.85rem; margin-top: 28px; }
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap">
+
+<div class="wrap">
+  <header>
+    <h1>MCU Watch Tracker</h1>
+    <p class="sub">Chronological order, from Eyes of Wakanda to Spider-Man: Brand New Day.</p>
+    <div class="bar" role="progressbar" aria-label="Overall progress" aria-valuemin="0" aria-valuemax="100" id="bar"><i id="fill"></i></div>
+    <div class="stats">
+      <div class="count" id="count"></div>
+      <div class="controls">
+        <label class="toggle"><input type="checkbox" id="hideOpt"> Hide optional</label>
+        <span id="resetArea"><button class="danger" id="reset" type="button">Reset</button></span>
+      </div>
+    </div>
+  </header>
+  <main id="list"></main>
+  <p class="note">Progress is saved in this browser. Optional titles are the Netflix-era shows and one-off specials you can skip without losing the main story.</p>
+</div>
+
+<script>
+var DATA = [
+  { name: "Ancient to 1990s", era: "Origins", items: [
+    ["Eyes of Wakanda", "series"], ["Captain America: The First Avenger"], ["Agent Carter (S1–2)", "series"], ["Captain Marvel"]
+  ]},
+  { name: "Infinity Saga begins", era: "2010 to 2014", items: [
+    ["Iron Man"], ["Iron Man 2"], ["The Incredible Hulk"], ["Thor"], ["The Avengers"], ["Thor: The Dark World"],
+    ["Iron Man 3"], ["Captain America: The Winter Soldier"], ["Guardians of the Galaxy"],
+    ["Guardians of the Galaxy Vol. 2"], ["I Am Groot (shorts)", "short", true]
+  ]},
+  { name: "Infinity Saga ends", era: "2015 to 2018", items: [
+    ["Daredevil S1", "series", true], ["Jessica Jones S1", "series", true], ["Avengers: Age of Ultron"], ["Ant-Man"],
+    ["Daredevil S2", "series", true], ["Luke Cage S1", "series", true], ["Iron Fist S1", "series", true],
+    ["The Defenders", "series", true], ["Captain America: Civil War"], ["Black Widow"], ["Black Panther"],
+    ["Spider-Man: Homecoming"], ["The Punisher S1", "series", true], ["Doctor Strange"],
+    ["Jessica Jones S2, Luke Cage S2, Iron Fist S2, Daredevil S3", "series", true], ["Thor: Ragnarok"],
+    ["The Punisher S2, Jessica Jones S3", "series", true], ["Ant-Man and the Wasp"],
+    ["Avengers: Infinity War"], ["Avengers: Endgame"]
+  ]},
+  { name: "Multiverse Saga", era: "Post-Endgame", items: [
+    ["Loki S1", "series"], ["WandaVision", "series"], ["The Falcon and the Winter Soldier", "series"],
+    ["Spider-Man: Far From Home"], ["Shang-Chi and the Legend of the Ten Rings"], ["Eternals"], ["Hawkeye", "series"],
+    ["Spider-Man: No Way Home"], ["Echo", "series", true], ["Doctor Strange in the Multiverse of Madness"],
+    ["Moon Knight", "series", true], ["Ms. Marvel", "series", true], ["Thor: Love and Thunder"],
+    ["She-Hulk: Attorney at Law", "series", true], ["Black Panther: Wakanda Forever"],
+    ["Werewolf by Night and The Guardians of the Galaxy Holiday Special", "short", true],
+    ["Ant-Man and the Wasp: Quantumania"], ["Guardians of the Galaxy Vol. 3"], ["Secret Invasion", "series"],
+    ["The Marvels"], ["Loki S2", "series"], ["Deadpool & Wolverine"], ["Agatha All Along", "series"],
+    ["Your Friendly Neighborhood Spider-Man", "series"], ["Daredevil: Born Again S1", "series"],
+    ["Captain America: Brave New World"], ["Ironheart", "series"], ["Thunderbolts*"], ["Wonder Man", "series"],
+    ["Daredevil: Born Again S2", "series"], ["Spider-Man: Brand New Day"]
+  ]},
+  { name: "Outside the main timeline", era: "Watch anytime", items: [
+    ["What If...? (S1–3)", "series"], ["The Fantastic Four: First Steps"], ["Marvel Zombies", "series"]
+  ]},
+  { name: "Newest and upcoming", era: "2026", items: [
+    ["VisionQuest (slated for October 2026, check if it is out)", "series"], ["Avengers: Doomsday (December 18, 2026)"]
+  ]}
+];
+
+var KEY = "mcu-tracker-v1";
+var state = { done: {}, hideOpt: false };
+try { var raw = localStorage.getItem(KEY); if (raw) { var p = JSON.parse(raw); if (p && p.done) state = p; } } catch (e) {}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+var list = document.getElementById("list");
+var all = [];
+DATA.forEach(function (sec, si) {
+  var s = document.createElement("section");
+  var head = document.createElement("div"); head.className = "sec-head";
+  var left = document.createElement("div");
+  left.innerHTML = '<div class="era"></div><h2></h2>';
+  left.querySelector(".era").textContent = sec.era;
+  left.querySelector("h2").textContent = sec.name;
+  var sc = document.createElement("div"); sc.className = "sec-count";
+  head.appendChild(left); head.appendChild(sc); s.appendChild(head);
+  var ul = document.createElement("ul");
+  sec.items.forEach(function (it, ii) {
+    var id = si + "-" + ii;
+    var li = document.createElement("li");
+    var lab = document.createElement("label");
+    var cb = document.createElement("input"); cb.type = "checkbox"; cb.id = "c" + id;
+    var t = document.createElement("span"); t.className = "t"; t.textContent = it[0];
+    lab.appendChild(cb); lab.appendChild(t);
+    if (it[2]) { var o = document.createElement("span"); o.className = "tag opt"; o.textContent = "Optional"; lab.appendChild(o); }
+    if (it[1] === "series" || it[1] === "short") { var k = document.createElement("span"); k.className = "tag"; k.textContent = it[1] === "series" ? "Series" : "Short"; lab.appendChild(k); }
+    li.appendChild(lab); ul.appendChild(li);
+    var rec = { id: id, li: li, cb: cb, opt: !!it[2], sec: si };
+    all.push(rec);
+    cb.addEventListener("change", function () {
+      if (cb.checked) state.done[id] = 1; else delete state.done[id];
+      save(); render();
+    });
+  });
+  s.appendChild(ul); list.appendChild(s);
+  sec.countEl = sc; sec.el = s;
+});
+
+function render() {
+  var hide = state.hideOpt, total = 0, done = 0;
+  DATA.forEach(function (sec) { sec.t = 0; sec.d = 0; });
+  all.forEach(function (r) {
+    var d = !!state.done[r.id];
+    r.cb.checked = d;
+    r.li.classList.toggle("done", d);
+    r.li.hidden = hide && r.opt;
+    if (!r.li.hidden) { total++; DATA[r.sec].t++; if (d) { done++; DATA[r.sec].d++; } }
+  });
+  DATA.forEach(function (sec) {
+    sec.countEl.textContent = sec.d + " / " + sec.t;
+    sec.el.hidden = sec.t === 0;
+  });
+  var pct = total ? Math.round(done / total * 100) : 0;
+  document.getElementById("fill").style.width = pct + "%";
+  document.getElementById("bar").setAttribute("aria-valuenow", pct);
+  document.getElementById("count").innerHTML = done + " of " + total + " watched <span>(" + pct + "%)</span>";
+  document.getElementById("hideOpt").checked = hide;
+}
+
+document.getElementById("hideOpt").addEventListener("change", function (e) {
+  state.hideOpt = e.target.checked; save(); render();
+});
+
+var area = document.getElementById("resetArea");
+function showReset() {
+  area.innerHTML = '<button class="danger" id="reset" type="button">Reset</button>';
+  document.getElementById("reset").addEventListener("click", askReset);
+}
+function askReset() {
+  area.innerHTML = '<span class="confirm">Clear all progress? <button class="danger" id="yes" type="button">Yes, clear</button> <button id="no" type="button">Cancel</button></span>';
+  document.getElementById("yes").addEventListener("click", function () { state.done = {}; save(); render(); showReset(); });
+  document.getElementById("no").addEventListener("click", showReset);
+}
+document.getElementById("reset").addEventListener("click", askReset);
+render();
+</script>
+
+</body></html>
